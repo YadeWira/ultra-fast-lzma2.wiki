@@ -1,0 +1,58 @@
+# Building
+
+## Library
+
+```sh
+make                 # libuf-lzma2.so.1.0 and libuf-lzma2.a
+make test            # builds test/file_test and runs it on a file
+make install         # PREFIX=/usr/local by default
+```
+
+On x86_64 and aarch64 the makefiles substitute Igor Pavlov's assembler LZMA decoder for the C one,
+chosen by `uname -m`. To override the detection:
+
+```sh
+make CC=aarch64-linux-gnu-gcc arm64=1   # cross-compile for ARM64, assembler decoder included
+make x86_64=0 arm64=0                   # force the C decoder
+```
+
+The ARM64 decoder is GNU assembler syntax, so it is built on Linux and macOS; the Visual Studio
+solution in `build/VS` does not include it.
+
+## Measuring: bench/curve
+
+```sh
+make -C bench curve
+./bench/curve -n3 /path/to/silesia/*        # per file, best of 3
+./bench/curve -n3 -s -H /path/to/silesia/*  # solid stream, plus the high-compression table
+```
+
+One TSV row per compression level: ratio, compression and decompression MB/s. Every decompressed file
+is compared against its source, so a run that reports numbers has also checked correctness. Single
+threaded by default so that runs stay comparable.
+
+Two things change the answer rather than the presentation. Use large files: on a corpus averaging 81 KB
+per file, the per-call overhead dominates (65 MB/s decompression, against 92 MB/s on one 29 MB file).
+And use `-s` for anything involving dictionary size: file by file, the useful dictionary is capped by
+the largest file.
+
+## lzbench
+
+lzbench builds fast-lzma2 from its C files only. `bench/lzbench/add_uflzma2.py` adds uf-lzma2 to an
+lzbench checkout as a separate codec, `uflzma2`, next to `fastlzma2`, with the same calls and the same
+compile flags plus the assembler decoder:
+
+```sh
+git -C lzbench checkout 3d22c41
+python3 bench/lzbench/add_uflzma2.py lzbench        # wiring: Makefile, codec table, wrappers
+mkdir -p lzbench/lz/uf-lzma2 && cp *.c *.h lzma_dec_*.S lzbench/lz/uf-lzma2/
+make -C lzbench -j
+cd lzbench && ./lzbench -t1,1 -efastlzma2,1,5,10/uflzma2,1,5,10 <files>
+```
+
+Run lzbench from its build directory: it resolves `libdensity_rs.so` relative to it, and from anywhere
+else it exits with code 127 without measuring anything.
+
+The two libraries' internal symbols share names (`LZMA2_*`, `RMF_*`, xxhash), so uf-lzma2 is linked into
+a single relocatable object and every symbol but the `UF2_*` API is made local. The compressed sizes of
+the two codecs must match exactly on every file; if they do not, something was assembled wrong.
