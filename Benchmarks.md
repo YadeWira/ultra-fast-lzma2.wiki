@@ -55,6 +55,20 @@ at 100%. Without D:
 lz6's remaining advantage is on E and F, numeric data it splits into byte planes. The standard xz
 delta filter, the compatible candidate, makes both files larger at every distance. See [Findings](Findings).
 
+## Level 11, measured here
+
+Level 11 is newer than the bakeoff above, so these numbers are this project's own: one thread,
+per file, the same machine. Compression and ratio with `bench/curve`; decompression best of seven in
+round-robin passes, assembler decoder.
+
+| | level 10 | level 11 |
+|---|---:|---:|
+| Silesia ratio | 22.9657% | **22.8760%** |
+| Silesia compression | 3.23 MB/s | 1.10 MB/s |
+| Silesia decompression | 118.0 MB/s | 116.4 MB/s |
+| AIT ratio | 53.80% | **52.64%** |
+| AIT decompression | 60.1 MB/s | 59.8 MB/s |
+
 ## Reading these numbers
 
 **Compare ratio at equal speed, not level at equal level.** Level 5 means different things in

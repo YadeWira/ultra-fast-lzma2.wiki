@@ -40,7 +40,7 @@ the largest file.
 
 lzbench builds fast-lzma2 from its C files only. `bench/lzbench/add_uflzma2.py` adds uf-lzma2 to an
 lzbench checkout as a separate codec, `uflzma2`, next to `fastlzma2`, with the same calls and the same
-compile flags plus the assembler decoder:
+compile flags plus the assembler decoder, and registers levels 1-11:
 
 ```sh
 git -C lzbench checkout 3d22c41

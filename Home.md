@@ -37,6 +37,9 @@ measured when looking for a way around that.
   published fast-lzma2 decode figure is the C decoder. With the assembler one, same bytes: +36% to +48%.
 - **v1.1.0**: fast-lzma2's dev branch, unreleased since 2019, landed with byte-identical output.
 - **Standard .xz output and input** ([Output formats](Output-formats)).
+- **Level 11**: level 10 plus a per-input search over lc/lp/pb, keeping the smallest output. AIT
+  53.80% → 52.64%, Silesia 22.97% → 22.88%, decompression within a few percent, compression about 3x
+  slower. See [Findings](Findings#ratio).
 - **`bench/curve`**, a reproducible speed/ratio harness ([Building](Building)).
 - Fixes: a division by zero in the fuzzer, a public header guard shared with fast-lzma2.
 

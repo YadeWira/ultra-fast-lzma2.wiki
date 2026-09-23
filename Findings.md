@@ -40,11 +40,28 @@ ultra strategy, and no divide-and-conquer. What remains:
 | high-compression table, level 10 | 22.9470% |
 | overlap fraction 4, 8, 14 | 22.9657% (no effect: each file fits in one block) |
 
-**Choosing `lc/lp/pb` per file is worth 0.12 points.** All 60 legal combinations at level 10, the best
-one per file: 22.9657% → 22.8426%. The best single setting for the whole corpus, `lc=3 lp=1 pb=3`,
-gives 22.9208%. The largest gain is mozilla, -1.20% with `lc=0 lp=2 pb=3`: a tar of mixed content, which
-suggests that choosing per LZMA2 chunk (the format allows new properties in any chunk) would gain more
-than choosing per file. That is still to be measured.
+**Choosing `lc/lp/pb` per file is the real ratio lever; choosing one for everyone is not.** All 60
+legal combinations at level 10, the best one per file, in size:
+
+| corpus | best of 60 per file | {3/0/2, 4/0/1, 1/2/2} per file |
+|---|---:|---:|
+| Silesia | -0.54% | -0.39% |
+| AIT A-H | -2.35% | -2.16% |
+| 52 varied files | -0.44% | -0.28% |
+| 80 held-out files | | -1.06% |
+
+The three-candidate set was chosen to do well on all three corpora at once, then checked on 80 files
+not used to choose it. Leaving the default 3/0/2 out of the candidates gave nearly the same total but
+made 32 of those 80 files larger than today; with it in, none can be. This is level 11.
+
+A single better default does not exist. `3/1/3` is the best one for Silesia (-0.045 points) and good on
+AIT (-0.63), and it made 51 of the 52 varied files larger. lp and pb help aligned numeric data and hurt
+the rest; each file has to keep what suits it.
+
+Still open: choosing per LZMA2 chunk rather than per file. The format allows new properties in any
+chunk, and mozilla, a tar of mixed content, gains the most per file (-1.20% with `0/2/3`), which hints
+that regions of one file prefer different settings. It needs the encoder to reset its state at the
+switch, so it cannot be estimated without implementing it.
 
 ## Why not break compatibility
 
