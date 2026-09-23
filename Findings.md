@@ -58,10 +58,26 @@ A single better default does not exist. `3/1/3` is the best one for Silesia (-0.
 AIT (-0.63), and it made 51 of the 52 varied files larger. lp and pb help aligned numeric data and hurt
 the rest; each file has to keep what suits it.
 
-Still open: choosing per LZMA2 chunk rather than per file. The format allows new properties in any
-chunk, and mozilla, a tar of mixed content, gains the most per file (-1.20% with `0/2/3`), which hints
-that regions of one file prefer different settings. It needs the encoder to reset its state at the
-switch, so it cannot be estimated without implementing it.
+**Choosing per chunk instead of per file does not pay.** LZMA2 can carry new properties in any chunk,
+but only together with a state reset, so every switch restarts the probability model. The encoder
+already starts each thread's slice with such a reset, which made the question measurable without new
+code: encode with N slices and every one of the 60 settings, then take the best setting for each
+slice. The combined stream is valid LZMA2.
+
+| Silesia | best of 3 per slice | best of 60 per slice |
+|---|---:|---:|
+| 1 slice, per file (level 11) | **22.8760%** | |
+| 4 slices | 22.8946% | 22.8623% |
+| 16 slices | 22.9435% | 22.9050% |
+| 64 slices | 23.0619% | 23.0124% |
+
+AIT behaves the same way: level 11's 52.64% is beaten only at 4 slices with all 60 settings, and by
+0.009 points. The resets cost more than the choice gains, and since the format ties a properties change
+to a state reset, that cost is intrinsic.
+
+The reset cost is also the price of multithreaded compression, because each thread encodes one slice.
+Level 10 on Silesia with a fixed setting: 4 threads +0.08% in size, 16 threads +0.27%, 64 threads
++0.77%; on AIT +0.11%, +0.80% and +0.92%.
 
 ## Why not break compatibility
 
