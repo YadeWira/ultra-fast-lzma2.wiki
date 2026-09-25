@@ -105,23 +105,25 @@ README promises: "20% to 100% speed gain at the higher levels". Decompression is
 
 ## Two threads, solid: the README graph
 
-Silesia as one solid stream, two compression threads, best of three, on the same machine. The LZMA SDK
+Silesia as one solid stream, two compression threads, best of three, on the same machine. fast-lzma2 1.0.1
+writes the same bytes as uf-lzma2 at levels 1-10, so it has only a speed column; the two differ by
+up to 11% either way, which is noise. The LZMA SDK
 splits its two threads as 7-Zip's `-mmt2` does: from level 5 one block with a match-finder thread,
 below it one block per thread. The raw rows are in the repository's `bench/data`.
 
-| level | uf-lzma2 1.4.0 ratio | MB/s | LZMA SDK 26.03 ratio | MB/s |
-|---:|---:|---:|---:|---:|
-| 1 | 27.90% | 28.5 | 27.88% | 40.4 |
-| 2 | 26.63% | 25.2 | 27.11% | 38.0 |
-| 3 | 25.53% | 16.9 | 26.60% | 27.4 |
-| 4 | 24.65% | 14.5 | 26.41% | 20.5 |
-| 5 | 24.18% | 11.0 | 23.39% | 4.6 |
-| 6 | 23.65% | 9.5 | 23.38% | 4.1 |
-| 7 | 23.35% | 8.2 | 22.98% | 3.8 |
-| 8 | 23.18% | 7.1 | 22.97% | 3.7 |
-| 9 | 23.07% | 6.4 | 22.97% | 3.7 |
-| 10 | 22.96% | 5.7 | | |
-| 11 | 22.96% | 1.8 | | |
+| level | uf-lzma2 1.4.0 ratio | MB/s | fast-lzma2 1.0.1 MB/s | LZMA SDK 26.03 ratio | MB/s |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 27.90% | 28.5 | 28.4 | 27.88% | 40.4 |
+| 2 | 26.63% | 25.2 | 23.9 | 27.11% | 38.0 |
+| 3 | 25.53% | 16.9 | 17.7 | 26.60% | 27.4 |
+| 4 | 24.65% | 14.5 | 14.8 | 26.41% | 20.5 |
+| 5 | 24.18% | 11.0 | 12.2 | 23.39% | 4.6 |
+| 6 | 23.65% | 9.5 | 8.6 | 23.38% | 4.1 |
+| 7 | 23.35% | 8.2 | 7.9 | 22.98% | 3.8 |
+| 8 | 23.18% | 7.1 | 7.0 | 22.97% | 3.7 |
+| 9 | 23.07% | 6.4 | 6.6 | 22.97% | 3.7 |
+| 10 | 22.96% | 5.7 | 5.8 | | |
+| 11 | 22.96% | 1.8 |  | | |
 
 At equal ratio uf-lzma2 is 77% faster around 23.4% (its level 7 against the SDK's 5) and 49% faster
 around 22.97% (level 10 against 7). Level 11 gains only 4,755 bytes on the solid stream, since its search
