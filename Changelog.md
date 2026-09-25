@@ -1,0 +1,77 @@
+# Changelog
+
+Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
+continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
+
+## v1.4.0
+- Streaming .xz: `UF2_CStream` writes .xz with `UF2_p_format`, through `UF2_compressStream()`, the
+  zero-copy dictionary functions and with a timeout alike; `UF2_DStream` reads .xz, including
+  concatenated Streams. See [Output formats](Output-formats).
+- Fixed: `UF2_decompressStream()` crashed on a native stream whose property byte had the hash flag
+  set and an invalid dictionary size (`FF 00` is enough): the failed init left the hash flag set with
+  no hash state. Inherited from fast-lzma2.
+
+## v1.3.0
+- Multi-block .xz: `UF2_p_xzBlockSize`, one block per dictionary reset by default, and parallel
+  decoding of multi-block .xz, this library's or xz's, on a multi-threaded context. See
+  [Output formats](Output-formats). An input no larger than dictionary size times reset interval
+  gives the same bytes as before (checked at levels 1, 6 and 10); a larger one now splits exactly
+  there, where the encoder's own resets used to land a little earlier (Silesia's files at level 1:
+  -0.17% to +0.09%).
+- `UF2_compressBound()` grows by 66 bytes per MiB of input, the worst case of 1 MiB blocks.
+- Fixed: builds with `NO_XXHASH` wrote .xz with no check instead of CRC64.
+
+## v1.2.0
+- Standard .xz output and input for the one-shot functions: `UF2_p_format`, `UF2_p_xzCheck`
+  (CRC64 by default, CRC32 or none). Decompression recognises .xz by itself and also reads .xz
+  written by xz, including multi-block and concatenated files. See [Output formats](Output-formats).
+- Level 11, level 10 plus `UF2_p_propertySearch`, a per-input lc/lp/pb search that keeps the
+  smallest output. See [Level 11](Findings#ratio).
+- `UF2_compressBound()` grows by up to 87 bytes so that one bound covers both formats.
+- Fixed: `UF2_estimateCStreamSize()` read past the level table for any level it should reject.
+- Fixed: `uf-lzma2.h` shared its include guard with `fast-lzma2.h`, so including both lost the second.
+- Fixed: the fuzzer divided by zero when run with its default thread count.
+- `bench/curve` measures the speed/ratio curve; `bench/lzbench/add_uflzma2.py` adds the library to
+  lzbench with its assembler decoder.
+
+## v1.1.0
+This release is Conor McCarthy's unreleased dev branch, which sat unpublished after v1.0.1. Every
+commit on it other than the two security fixes already in master was carried over.
+
+- Added support for custom allocators.
+- Replaced alloc_struct with allocation_size and used it for the compatibility check.
+- Greatly reduced the number of UF2_SINGLETHREAD ifdefs.
+- New lit_pos_mask formula, folding the position and the previous symbol into a single masked
+  operation for literal probability indexing. Compressed output is unchanged.
+- Changed cache_size to size_t and removed some unused functions.
+- Renamed DICT_destruct to DICT_free, RMF_calBufSize, the CCtx 'factory' to 'pool', and the custom
+  allocator functions.
+- Added a test for the async behaviour of the dual buffer cstream, and DEBUGLOG on deallocation.
+
+## v1.0.1
+- The root makefile for GNU make now builds and installs a shared library and headers.
+- Fixed a potential crash on memory allocation failure during structure allocations for multi-threaded decoding.
+- Added a file compression test program.
+- Renamed the VS DLL project and some structures / types.
+- Removed some duplicated typedefs.
+
+## v1.0.0
+- Breaking changes have been made to the API functions.
+- Some of the options have been renamed.
+- Optimized the encoder, incorporating some of Igor Pavlov's improvements to 7-Zip 18.05, and some novel ones. The speed increase is
+  about 5% - 8%.
+- Moved detection of repeats from the single-threaded initialization stage to a later, multi-threaded stage to increase speed.
+- Removed two compression levels, reducing the total to 10, and tweaked the parameters.
+- Improved calculation of the match buffer size. It can still be changed in the options, but the meaning of the value is different.
+- Replaced the callbacks for writing and progress with timeouts and new functions to gain direct access to the dictionary buffer and
+  the compressed data buffers.
+- Added Igor Pavlov's assembler-optimized decoder.
+- Multi-threaded decompression.
+
+## v0.9.2
+- Fixed excess memory allocation when the dictionary size is > 64Mb
+
+## v0.9.1
+- Fixed a bug in compression of very small files when using a high search depth.
+- Added an incompressibility checker which processes high-entropy (e.g. encrypted or already compressed) data about twice as fast
+  as before.

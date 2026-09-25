@@ -19,6 +19,14 @@ make x86_64=0 arm64=0                   # force the C decoder
 The ARM64 decoder is GNU assembler syntax, so it is built on Linux and macOS; the Visual Studio
 solution in `build/VS` does not include it.
 
+On Windows, `build/VS` holds a Visual Studio 2015 solution with projects for the DLL, a benchmark
+program, the fuzz tester and the file compression tester. The `bench`, `fuzzer` and `test` directories
+have makefiles for the same programs. The CMake file of earlier fast-lzma2 releases had no install
+script and is not included.
+
+[FXZ Utils](https://github.com/conor42/fxz) wraps fast-lzma2 in a derivative of liblzma from XZ Utils,
+built with GNU autotools.
+
 ## Measuring: bench/curve
 
 ```sh
@@ -35,6 +43,10 @@ Two things change the answer rather than the presentation. Use large files: on a
 per file, the per-call overhead dominates (65 MB/s decompression, against 92 MB/s on one 29 MB file).
 And use `-s` for anything involving dictionary size: file by file, the useful dictionary is capped by
 the largest file.
+
+Compare like with like. This library substitutes an assembler LZMA decoder on x86_64 and ARM64, and
+7-Zip ships the same one, so a build of either without it looks slower for reasons that have nothing to
+do with the design. Build with `x86_64=0 arm64=0` for a C-to-C comparison.
 
 ## lzbench
 
