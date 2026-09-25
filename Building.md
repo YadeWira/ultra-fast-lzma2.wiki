@@ -5,6 +5,7 @@
 ```sh
 make                 # libuf-lzma2.so.1.0 and libuf-lzma2.a
 make test            # builds test/file_test and runs it on a file
+make check           # make test, plus test/xz_check: the .xz and streaming tests
 make install         # PREFIX=/usr/local by default
 ```
 
@@ -15,6 +16,22 @@ chosen by `uname -m`. To override the detection:
 make CC=aarch64-linux-gnu-gcc arm64=1   # cross-compile for ARM64, assembler decoder included
 make x86_64=0 arm64=0                   # force the C decoder
 ```
+
+`make check` builds `test/xz_check` and runs it on the fixtures in `test/xz`, written by xz 5.8.3 and
+7-Zip 26.03: every check type, presets, multi-block files with and without sizes in the headers, an
+empty and a one-byte file, concatenated Streams, and files it must reject (SHA-256, BCJ, delta, bad
+Stream Padding, trailing bytes). Each is decoded one-shot on one and four threads and streamed in chunks
+of 1 byte to 64 KiB. Then the library's own .xz, one-shot and through every streaming API, is decoded
+every way, and the framing of two files is mutated bit by bit and truncated: no mutation may decode to
+completion with wrong data. If xz is installed, it tests the files written, too. `RUN=` runs the test
+programs through a wrapper, which is how the ARM64 build is checked under qemu:
+
+```sh
+make check CC=aarch64-linux-gnu-gcc x86_64=0 arm64=1 RUN="qemu-aarch64 -L /usr/aarch64-linux-gnu"
+```
+
+The GitHub workflow `check.yml` runs it on every push: x86_64, x86_64 with ASan and UBSan, 32-bit x86,
+single-threaded without xxhash, and ARM64 under qemu.
 
 The ARM64 decoder is GNU assembler syntax, so it is built on Linux and macOS; the Visual Studio
 solution in `build/VS` does not include it.
