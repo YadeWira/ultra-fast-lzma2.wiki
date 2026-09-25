@@ -39,6 +39,8 @@ measured when looking for a way around that.
 - **Standard .xz output and input** ([Output formats](Output-formats)), multi-block since 1.3.0 and
   decoded on several threads: Silesia at level 10 with 16 MiB blocks, 859 MB/s on 16 threads against
   102 on one, for 23.36% instead of 22.97%.
+- **Streaming .xz** since 1.4.0, both ways, and a fix for a crash inherited from fast-lzma2 in
+  streaming decompression of a bad property byte.
 - **Level 11**: level 10 plus a per-input search over lc/lp/pb, keeping the smallest output. AIT
   53.80% → 52.64%, Silesia 22.97% → 22.88%, decompression within a few percent, compression about 3x
   slower. See [Findings](Findings#ratio).

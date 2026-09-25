@@ -79,6 +79,29 @@ Past 16 MiB, halving the block costs more ratio than the extra threads give back
 16 MiB on 16 threads). xz 5.8.3 decodes the 16 MiB level-10 file at 557 MB/s on 16 threads and 94 MB/s
 on one, through a pipe.
 
+### Streaming
+
+`UF2_CStream` writes .xz when `UF2_p_format` is set before `UF2_initCStream()`, through
+`UF2_compressStream()`, the zero-copy `UF2_getDictionaryBuffer()` / `UF2_getNextCompressedBuffer()`
+pair and with a timeout alike. The LZMA2 data is exactly the native stream's; the framing is queued
+around it. A block starts at each dictionary reset, as in the one-shot default, but its header has to
+be written before its data, when neither size is known yet, so it leaves them out, as xz does on one
+thread. Such a file decompresses on one thread only; to get parallel decompression, compress in one
+shot. Buffering each block's output to learn its size first would take up to four dictionaries of
+compressed data, 512 MiB at level 10.
+
+`UF2_DStream` recognises .xz by its first byte and decodes it on one thread, checking every CRC of the
+framing, each block check, and the Index against the blocks decoded. The Index is compared through a
+summary (count, the sums of both sizes and a CRC32 of the size pairs), so no per-block record is kept
+however long the file. `UF2_decompressStream()` returns 0 at the end of each Stream and accepts Stream
+Padding or another Stream after it, so a concatenated file decodes the same however its input is split;
+anything else after a Stream is an error. Input that ends inside Stream Padding that is not a multiple
+of four is left unfinished (1), which is how a streaming caller sees a truncated file.
+
+The framing costs nothing measurable. Silesia at level 6, one thread, 1 MiB input and output chunks,
+best of 3: native stream 102.0 MB/s, streamed .xz with CRC64 103.4 MB/s; one-shot decoding of the same
+files 104.9 and 103.4 MB/s.
+
 ### Reading
 
 Nothing to set: `UF2_decompress()`, `UF2_decompressMt()` and `UF2_decompressDCtx()` recognise .xz by its
@@ -108,6 +131,4 @@ byte-at-a-time version cost 22%.
 
 ## Not supported yet
 
-- Streaming (`UF2_CStream` / `UF2_DStream`) handles the native format only; with .xz both sides return
-  `parameter_unsupported` rather than producing or accepting the wrong thing.
 - ARM64 does not yet use the processor's CRC32 instruction.
