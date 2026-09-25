@@ -31,7 +31,10 @@ make check CC=aarch64-linux-gnu-gcc x86_64=0 arm64=1 RUN="qemu-aarch64 -L /usr/a
 ```
 
 The GitHub workflow `check.yml` runs it on every push: x86_64, x86_64 with ASan and UBSan, 32-bit x86,
-single-threaded without xxhash, and ARM64 under qemu.
+single-threaded without xxhash, ARM64 under qemu, and Windows x64 with MSYS2's mingw64, which exercises
+the assembler decoder with the Windows calling convention and the Win32 threading code. The tests also
+pass on Windows 10 built with mingw for x86, and against the DLLs that MSVC builds from
+`dll/uf-lzma2.vcxproj` for x64 and x86.
 
 The ARM64 decoder is GNU assembler syntax, so it is built on Linux and macOS; the Visual Studio
 solution in `build/VS` does not include it.
