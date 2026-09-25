@@ -36,7 +36,9 @@ measured when looking for a way around that.
 - **The assembler decoder in lzbench**: lzbench builds fast-lzma2 from its C files only, so every
   published fast-lzma2 decode figure is the C decoder. With the assembler one, same bytes: +36% to +48%.
 - **v1.1.0**: fast-lzma2's dev branch, unreleased since 2019, landed with byte-identical output.
-- **Standard .xz output and input** ([Output formats](Output-formats)).
+- **Standard .xz output and input** ([Output formats](Output-formats)), multi-block since 1.3.0 and
+  decoded on several threads: Silesia at level 10 with 16 MiB blocks, 859 MB/s on 16 threads against
+  102 on one, for 23.36% instead of 22.97%.
 - **Level 11**: level 10 plus a per-input search over lc/lp/pb, keeping the smallest output. AIT
   53.80% → 52.64%, Silesia 22.97% → 22.88%, decompression within a few percent, compression about 3x
   slower. See [Findings](Findings#ratio).

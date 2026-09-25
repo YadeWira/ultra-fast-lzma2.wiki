@@ -35,13 +35,49 @@ only `omitProperties` must keep receiving raw LZMA2.
 ```c
 UF2_CCtx_setParameter(cctx, UF2_p_format, UF2_format_xz);
 UF2_CCtx_setParameter(cctx, UF2_p_xzCheck, 4);        /* 4 = CRC64, 1 = CRC32, 0 = none */
+UF2_CCtx_setParameter(cctx, UF2_p_xzBlockSize, 0);    /* 0 = one block per dictionary reset */
 size_t n = UF2_compressCCtx(cctx, dst, cap, src, srcSize, level);   /* or UF2_compressMt() */
 ```
 
-A single-block .xz file ("The .xz File Format" 1.2.1) with the LZMA2 data inside. The dictionary the
-Block Header declares is capped at the input size, the same way the native format caps its own, so a
+A standard .xz file ("The .xz File Format" 1.2.1) with the LZMA2 data inside, in one or more blocks.
+The dictionary each Block Header declares is capped at the block size, the same way the native format caps its own, so a
 small input does not make its decoder reserve the whole dictionary of a high level. `UF2_compressBound()`
 covers both formats.
+
+### Blocks, and decoding on several threads
+
+Each block is an ordinary compression of its slice of the input, starting with a fresh dictionary, so
+blocks are independent and decode in parallel. `UF2_p_xzBlockSize` sets their uncompressed size; the
+default, 0, ends a block wherever the encoder resets its dictionary anyway, every dictionary size times
+`UF2_p_resetInterval` (4 by default) bytes. That split costs only the block framing: an input no larger
+than one reset interval gives exactly the bytes of 1.2.0, and level 6 already writes Silesia as 4 blocks
+at the same size. An explicit size must be at least `UF2_XZ_BLOCKSIZE_MIN` (1 MiB); smaller blocks
+decode on more threads and compress worse.
+
+A multi-threaded context (`UF2_decompressMt()`, `UF2_createDCtxMt()`) decodes the blocks of a stream
+side by side. It needs both sizes in every Block Header to place each block before decoding the one
+before it; this library always writes them, and so does xz when it compresses on several threads.
+Files without them, such as those of `xz -T1`, are decoded in order. xz 5.4 and later also decode this
+library's multi-block files on several threads.
+
+Silesia (211 MB, one file), x86_64, assembler decoder, CRC64, best of 3 in round robin:
+
+| level | block | size | 1 thread | 2 | 4 | 8 | 16 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 10 | default (1 block) | 22.966% | 107 MB/s | 105 | 104 | 109 | 109 |
+| 10 | 64 MiB (4 blocks) | 22.998% | 104 | 157 | 276 | 281 | 278 |
+| 10 | 32 MiB (7) | 23.171% | 107 | 198 | 295 | 505 | 542 |
+| 10 | 16 MiB (13) | 23.363% | 102 | 187 | 325 | 542 | 859 |
+| 10 | 8 MiB (26) | 23.673% | 102 | 187 | 337 | 557 | 803 |
+| 6 | default (64 MiB, 4) | 23.670% | 101 | 151 | 274 | 272 | 271 |
+| 6 | 32 MiB (7) | 23.723% | 104 | 203 | 285 | 510 | 547 |
+| 6 | 16 MiB (13) | 23.758% | 107 | 184 | 316 | 553 | 893 |
+| 6 | 8 MiB (26) | 24.022% | 101 | 191 | 332 | 548 | 810 |
+
+Speed stops rising once every block has a thread: 4 blocks top out near 280 MB/s on any thread count.
+Past 16 MiB, halving the block costs more ratio than the extra threads give back (8 MiB is slower than
+16 MiB on 16 threads). xz 5.8.3 decodes the 16 MiB level-10 file at 557 MB/s on 16 threads and 94 MB/s
+on one, through a pipe.
 
 ### Reading
 
@@ -74,6 +110,4 @@ byte-at-a-time version cost 22%.
 
 - Streaming (`UF2_CStream` / `UF2_DStream`) handles the native format only; with .xz both sides return
   `parameter_unsupported` rather than producing or accepting the wrong thing.
-- .xz output is a single block. xz decompresses multi-block files in parallel; writing one block per
-  reset interval would give that to large inputs.
 - ARM64 does not yet use the processor's CRC32 instruction.
