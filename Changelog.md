@@ -3,6 +3,22 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.5.0
+
+- Hardware CRCs for .xz: CRC32 and CRC64 fold 64 bytes at a time with a carry-less multiply,
+  PCLMULQDQ on x86 (32 and 64 bit) and PMULL on ARM64 Linux and Apple, detected at run time; tables
+  elsewhere. One-shot decoding also runs the check 256 KiB at a time as each block is decoded,
+  while the data is in cache. The cost of CRC64 to decompressing Silesia fell from 6.4% to about
+  0.8% one-shot and from 4.9% to 0.4% streamed. See [Output formats](Output-formats).
+- `make check`: .xz and streaming tests against files written by xz and 7-Zip and against the
+  library's own output, with a mutation stage, plus a hardware-against-tables CRC test. CI runs it on
+  every push for x86_64, x86_64 under ASan and UBSan, 32-bit x86, a single-threaded build without
+  xxhash, ARM64 under qemu and Windows x64. See [Building](Building).
+- Fixed: streamed .xz output passed a NULL buffer to `memcpy` when no framing was queued (found by
+  UBSan; zero bytes were copied, so no output changed).
+- Build: `test/Makefile` keeps its include path when `CFLAGS` is given on the command line and links
+  the static library by name; the musl job of the binaries workflow now compiles `uf2_xz.c`.
+
 ## v1.4.0
 - Streaming .xz: `UF2_CStream` writes .xz with `UF2_p_format`, through `UF2_compressStream()`, the
   zero-copy dictionary functions and with a timeout alike; `UF2_DStream` reads .xz, including
