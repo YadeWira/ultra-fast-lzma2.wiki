@@ -121,8 +121,8 @@ assembler decoder, best of five in round robin, each check against .xz with no c
 
 | check | one-shot, tables | one-shot, hardware | streamed, tables | streamed, hardware |
 |---|---:|---:|---:|---:|
-| CRC32 | -4.1% | -1.6% | -3.2% | -0.5% |
-| CRC64 | -6.4% | -1.6% | -4.9% | -0.4% |
+| CRC32 | -4.1% | -1.6%, then about -0.8% | -3.2% | -0.5% |
+| CRC64 | -6.4% | -1.6%, then about -0.8% | -4.9% | -0.4% |
 
 Since the version after 1.4.0 both CRCs fold the data 64 bytes at a time with a carry-less multiply
 where the processor has one: PCLMULQDQ on x86 (32 and 64 bit), PMULL on ARM64 Linux and Apple, detected
@@ -131,7 +131,11 @@ E5-2697A v4 both run at 7.2 GB/s against 3.1 (CRC32) and 2.5 GB/s (CRC64) with t
 `tools/gen_xz_tables.py` generates the tables and the fold constants, and simulates the fold against
 the tables before writing anything. The first, byte-at-a-time version cost 22%.
 
-One-shot decompression keeps more of the cost because it checks a block only once the block is
-decoded, when most of it has left the cache, so the CRC runs at memory speed; the streaming decoder
-checks each output buffer while it is still in cache. The ARM64 speed is untested: qemu shows only that
+One-shot decompression first kept more of the cost because it checked a block only once the whole
+block was decoded, when most of it had left the cache, so the CRC ran at memory speed: 7.1 GB/s for
+CRC64 against 16 GB/s from cache. It now runs the check 256 KiB at a time as the block is decoded,
+which brought the cost of CRC64 from 1.7% to 0.8% on average (best of 15, three alternated runs each;
+the runs overlap, so the gain is about a point, not a precise one). The streaming decoder already checked
+each output buffer while it was in cache. A single block decoded by the multi-threaded LZMA2 decoder,
+split at its dictionary resets, is still checked at the end. The ARM64 speed is untested: qemu shows only that
 the results are right.
