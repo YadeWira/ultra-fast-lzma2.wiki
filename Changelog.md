@@ -3,6 +3,16 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.5.1
+
+- Fixed: on 32-bit x86 Windows, builds made by a GCC that assumes a 16-byte aligned stack (Debian's
+  mingw-w64 does) crashed with an access violation when the hardware CRC of 1.5.0 ran in a thread
+  that Windows started: multi-threaded or asynchronous .xz decompression, or any caller's own thread.
+  Windows starts threads with a 4-byte aligned stack on x86. The fold functions now realign it.
+  64-bit builds, MSVC builds, Linux and MSYS2's default i686 GCC were not affected. Checked on Windows 7
+  (x86 and x64) and Windows 10 (x86); CI now runs `make check` on Windows x86 too, set up so that it
+  crashes without the fix.
+
 ## v1.5.0
 
 - Hardware CRCs for .xz: CRC32 and CRC64 fold 64 bytes at a time with a carry-less multiply,
