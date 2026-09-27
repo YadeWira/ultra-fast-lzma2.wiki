@@ -86,5 +86,10 @@ Run lzbench from its build directory: it resolves `libdensity_rs.so` relative to
 else it exits with code 127 without measuring anything.
 
 The two libraries' internal symbols share names (`LZMA2_*`, `RMF_*`, xxhash), so uf-lzma2 is linked into
-a single relocatable object and every symbol but the `UF2_*` API is made local. The compressed sizes of
+a single relocatable object in which every global symbol but the `UF2_*` API is renamed with a `ufl2_`
+prefix. Renaming, not making them local, is what works on Windows too: there GCC reaches extern data
+through COMDAT `.refptr.<name>` sections, and the PE linker keeps one `.refptr.price_table` for both
+libraries even when the symbol is local, which crashed from level 2 on. zpaq-std found that linking
+both libraries with mingw x64. The same recipe serves any program that links fast-lzma2 and uf-lzma2
+together. The compressed sizes of
 the two codecs must match exactly on every file; if they do not, something was assembled wrong.
