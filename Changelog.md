@@ -3,6 +3,18 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.0
+
+- `UF2_p_xzSizedHeaders`: streamed .xz can state both sizes in every Block Header, by holding each
+  block in memory until it ends, so that it decompresses on several threads like one-shot output.
+  Off by default; default streaming output is unchanged. See [Output formats](Output-formats).
+- One-shot .xz: a block split at its dictionary resets by the multi-threaded decoder is now also
+  checked while it is decoded, each thread over its part, with the parts' CRCs combined in order.
+- Two compiler warnings inherited from fast-lzma2 are gone.
+- `bench/lzbench/add_uflzma2.py` renames the bundle's internal symbols instead of making them local,
+  which also works on Windows, where the PE linker merged a COMDAT section of the two libraries
+  (found by zpaq-std).
+
 ## v1.5.1
 
 - Fixed: on 32-bit x86 Windows, builds made by a GCC that assumes a 16-byte aligned stack (Debian's
