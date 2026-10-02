@@ -85,10 +85,16 @@ on one, through a pipe.
 `UF2_compressStream()`, the zero-copy `UF2_getDictionaryBuffer()` / `UF2_getNextCompressedBuffer()`
 pair and with a timeout alike. The LZMA2 data is exactly the native stream's; the framing is queued
 around it. A block starts at each dictionary reset, as in the one-shot default, but its header has to
-be written before its data, when neither size is known yet, so it leaves them out, as xz does on one
-thread. Such a file decompresses on one thread only; to get parallel decompression, compress in one
-shot. Buffering each block's output to learn its size first would take up to four dictionaries of
-compressed data, 512 MiB at level 10.
+be written before its data, when neither size is known yet, so by default it leaves them out, as xz
+does on one thread, and such a file decompresses on one thread only.
+
+`UF2_p_xzSizedHeaders` set to 1 changes that: the encoder holds each block's compressed data in memory
+until the block ends, then writes its header with both sizes into room kept before the data. The file
+then decompresses on several threads like one-shot output, here and in xz 5.4 and later. It costs
+memory up to one block's compressed size, and a block is dictionary size times `UF2_p_resetInterval`
+of input (4 dictionaries by default, up to 512 MiB of input at level 10; a reset interval of 1 brings
+it to one dictionary). `UF2_flushStream()` writes nothing of the open block in this mode, since its
+sizes are not known yet. It works with every streaming API, timeouts and dual buffering included.
 
 `UF2_DStream` recognises .xz by its first byte and decodes it on one thread, checking every CRC of the
 framing, each block check, and the Index against the blocks decoded. The Index is compared through a
