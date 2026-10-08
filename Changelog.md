@@ -3,6 +3,46 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.1
+
+Stability release from a fuzzing and sanitizer campaign (libFuzzer with ASan and UBSan,
+ThreadSanitizer, injected allocation failures, a real-file corpus). The compressed bytes do not
+change; valid input compresses and decompresses exactly as in v1.6.0. Eleven defects were fixed,
+most of them inherited from fast-lzma2.
+
+Decoding corrupt data:
+
+- The LZMA decoder could read up to 20 bytes (`LZMA_REQUIRED_INPUT_MAX`) past the end of a chunk's
+  input. It checks its limit only between symbols, and one symbol can read that far; the limit now
+  leaves that much room and the last bytes are decoded from a zero-padded copy, as the LZMA SDK
+  does. Using more than the input holds is a corruption error.
+- An LZMA chunk with no properties after a dictionary reset was decoded with properties no chunk had
+  set. `need_init_prop` was raised at the reset but never checked, and a fast-lzma2 typo
+  (`p->prop.lc = 2` where `pb` was meant) left `pb` holding whatever the context contained. With
+  `pb` out of range the C decoder shifted by 190 bits (UBSan) and the assembler decoder indexed past
+  its probability tables and crashed. The chunk is now rejected and `pb` starts at 2.
+
+Threading:
+
+- `UF2POOL_waitAll()` could return while a job was still running, by reading the pool's state outside
+  the lock; it now reads everything under the lock.
+- A streaming compression with a timeout could publish and read a compression's results before it had
+  finished.
+- The match finder's shared list index is now read atomically in both the increment and the cancel
+  check, so ThreadSanitizer is clean.
+
+Robustness:
+
+- Compression returns an error, instead of crashing, when the match finder's per-thread builders
+  cannot be allocated; `RMF_createMatchTable` now frees and reports the failure.
+- Every .xz allocation goes through `UF2_setAllocator()` rather than bare `malloc`/`free`.
+- Raw LZMA2 of an empty input no longer writes a stray property byte, nor one byte past the output
+  buffer.
+- `UF2_compressBuffer()` no longer advances a pointer past the end of a small input (pointer overflow
+  is undefined behaviour; found by UBSan).
+- The match finder's 4-byte repeat probes are read with `MEM_read32()` instead of an unaligned
+  pointer cast.
+
 ## v1.6.0
 
 - `UF2_p_xzSizedHeaders`: streamed .xz can state both sizes in every Block Header, by holding each
