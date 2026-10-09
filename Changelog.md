@@ -3,6 +3,21 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.2
+
+Decoder-only release, from the differential decoder fuzzer of the stability campaign. The compressed
+bytes do not change; valid input compresses and decompresses exactly as in v1.6.1.
+
+- A corrupt native stream could hold an LZMA chunk whose declared packed size is larger than its real
+  LZMA data, so the range decoder reaches a clean end (`code` zero at the output limit) with packed
+  bytes still unconsumed. The one-shot and single-threaded streaming decoders then read the next control
+  byte from inside the chunk's leftover bytes, hit a zero there, and stopped reporting success; the
+  multi-threaded streaming decoder, which locates chunks by their packed size, read on into the next
+  chunk. So the four decode paths disagreed on the same corrupt input, each returning success with
+  different output. A completed LZMA chunk must now consume its whole packed size, as the LZMA SDK
+  requires, so the chunk is rejected on every path. Valid multi-chunk streams are unaffected, as their
+  chunks consume exactly their packed size. The same defect is in fast-lzma2.
+
 ## v1.6.1
 
 Stability release from a fuzzing and sanitizer campaign (libFuzzer with ASan and UBSan,
