@@ -55,6 +55,31 @@ at 100%. Without D:
 lz6's remaining advantage is on E and F, numeric data it splits into byte planes. The standard xz
 delta filter, the compatible candidate, makes both files larger at every distance. See [Findings](Findings).
 
+## uf-lzma2, fast-lzma2 and the LZMA SDK side by side
+
+The three are LZMA2 encoders writing the same standard format, so this is the most direct comparison.
+Silesia as one solid stream (212 MB), two compression threads, one decompression thread, best of three,
+same machine; the raw rows are in `bench/data`. Rows are matched at each library's best ratio (~22.97%).
+
+| | ratio | compress | decompress |
+|---|---:|---:|---:|
+| **uf-lzma2 1.4.0** L10 | **22.96%** | 5.7 MB/s | 110.9 MB/s (asm) |
+| fast-lzma2 1.0.1 L10 | 22.96% | 5.8 MB/s | 82.1 MB/s (C build) |
+| LZMA SDK 26.03 L7 | 22.98% | 3.8 MB/s | 83.1 MB/s |
+
+**Ratio and compression.** uf-lzma2 and fast-lzma2 write identical bytes at levels 1-10, so they share
+every ratio and differ in compression speed only by noise (up to 11% either way). The SDK is a different
+encoder: it wins the fast end with its hash-chain match finders but its ratio plateaus there, and at the
+high end uf-lzma2 reaches a slightly better ratio at a higher speed (L10, 22.96% at 5.7 MB/s, against the
+SDK's best L7, 22.98% at 3.8 MB/s). The full per-level curve is in [Two threads, solid](#two-threads-solid-the-readme-graph).
+
+**Decompression is a property of the format, not the encoder.** All three decode the same standard
+LZMA2; built like with like they tie (one thread, all with the C decoder: SDK 76.5, fast-lzma2 76.1,
+uf-lzma2 75.5 MB/s). uf-lzma2 ships the assembler decoder, worth +35-48% for exactly the same bytes, and
+adds an ARM64 one; fast-lzma2 and the SDK have assembler decoders of their own, which the C-only builds
+above do not use. So the decompress column compares builds, not encoders: read it with
+[Reading these numbers](#reading-these-numbers).
+
 ## Level 11, measured here
 
 Level 11 is newer than the bakeoff above, so these numbers are this project's own: one thread,
