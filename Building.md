@@ -31,13 +31,17 @@ make check CC=aarch64-linux-gnu-gcc x86_64=0 arm64=1 RUN="qemu-aarch64 -L /usr/a
 ```
 
 The GitHub workflow `check.yml` runs it on every push: x86_64, x86_64 with ASan and UBSan, 32-bit x86,
-single-threaded without xxhash, ARM64 under qemu, and Windows x64 with MSYS2's mingw64, which exercises
-the assembler decoder with the Windows calling convention and the Win32 threading code. The tests also
-pass on Windows 10 built with mingw for x86, and against the DLLs that MSVC builds from
-`dll/uf-lzma2.vcxproj` for x64 and x86.
+single-threaded without xxhash, ARM64 under qemu, macOS on an Apple Silicon runner, and Windows x64 with
+MSYS2's mingw64, which exercises the assembler decoder with the Windows calling convention and the Win32
+threading code. The tests also pass on Windows 10 built with mingw for x86, and against the DLLs that
+MSVC builds from `dll/uf-lzma2.vcxproj` for x64 and x86.
 
-The ARM64 decoder is GNU assembler syntax, so it is built on Linux and macOS; the Visual Studio
-solution in `build/VS` does not include it.
+The ARM64 decoder is GNU assembler syntax, so it is built on Linux and on macOS (Apple Silicon), where
+its source already carries the Mach-O symbol name. On macOS `make` links a `.dylib` with
+`-install_name` instead of a `.so` with `-soname`, detected from `uname -s`, and the Apple Silicon CI
+job runs the whole `make check` against the assembler decoder. Intel Macs are not yet supported: the
+x86_64 decoder uses a MASM-style syntax the Mach-O assembler rejects. The Visual Studio solution in
+`build/VS` does not include the assembler decoder.
 
 On Windows, `build/VS` holds a Visual Studio 2015 solution with projects for the DLL, a benchmark
 program, the fuzz tester and the file compression tester. The `bench`, `fuzzer` and `test` directories
