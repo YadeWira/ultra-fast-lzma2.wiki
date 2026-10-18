@@ -3,6 +3,20 @@
 Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
 continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.3
+
+Build and platform release: uf-lzma2 now builds on macOS (Apple Silicon). The compressed bytes do not
+change; valid input compresses and decompresses exactly as in v1.6.2.
+
+- On Darwin the shared library is linked as a `.dylib` with `-install_name`, detected from `uname -s`;
+  `ldconfig`, which macOS lacks, is guarded in install/uninstall. The arch detection already selected
+  the ARM64 assembler decoder on Apple Silicon, whose source already carried the Mach-O symbol name, so
+  the assembler decode path runs unchanged. CI runs `make check` on an Apple Silicon runner, the first
+  end-to-end test of the ARM64 assembler decoder under Mach-O. Intel Macs are not yet supported: the
+  x86_64 assembler decoder uses a MASM-style syntax the Mach-O assembler rejects.
+- The repository's `.gitignore` was replaced with a focused list; it had been the 317-line GitHub
+  Visual Studio/.NET template.
+
 ## v1.6.2
 
 Decoder-only release, from the differential decoder fuzzer of the stability campaign. The compressed
