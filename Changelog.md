@@ -156,12 +156,16 @@ commit on it other than the two security fixes already in master was carried ove
   allocator functions.
 - Added a test for the async behaviour of the dual buffer cstream, and DEBUGLOG on deallocation.
 
-## fast-lzma2 1.1.0
+## fast-lzma2 1.1.1
 
 The releases above are uf-lzma2's; this one and those below are fast-lzma2's, the upstream library this
 fork started from, now kept current in the [`fast-lzma2/`](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2)
-directory of this repository. 1.1.0 backports uf-lzma2's correctness and robustness fixes and adds two
-compatible build features; the compressed output is unchanged from 1.0.1.
+directory of this repository. 1.1.0/1.1.1 backport uf-lzma2's correctness and robustness fixes and add
+two compatible build features; the compressed output is unchanged from 1.0.1.
+
+> 1.1.0 shipped without the decoder fixes in its `lzma2_dec.c` (the change was lost before the commit;
+> zpaq-std found a heap read overflow on damaged blocks with AddressSanitizer). **1.1.1** restores them,
+> verified against the reporter's corpus under ASan. Use 1.1.1.
 
 - Decoding corrupt data: the LZMA decoder no longer reads past the end of a chunk; a chunk with no
   properties after a dictionary reset, or one that ends before consuming its declared packed size, is
