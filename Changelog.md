@@ -1,7 +1,8 @@
 # Changelog
 
-Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, whose history this fork
-continues. Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
+Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, the upstream library whose
+history this fork continues and which is now maintained in the repository's `fast-lzma2/` directory
+(starting at fast-lzma2 1.1.0). Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
 ## v1.6.3
 
@@ -154,6 +155,25 @@ commit on it other than the two security fixes already in master was carried ove
 - Renamed DICT_destruct to DICT_free, RMF_calBufSize, the CCtx 'factory' to 'pool', and the custom
   allocator functions.
 - Added a test for the async behaviour of the dual buffer cstream, and DEBUGLOG on deallocation.
+
+## fast-lzma2 1.1.0
+
+The releases above are uf-lzma2's; this one and those below are fast-lzma2's, the upstream library this
+fork started from, now kept current in the [`fast-lzma2/`](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2)
+directory of this repository. 1.1.0 backports uf-lzma2's correctness and robustness fixes and adds two
+compatible build features; the compressed output is unchanged from 1.0.1.
+
+- Decoding corrupt data: the LZMA decoder no longer reads past the end of a chunk; a chunk with no
+  properties after a dictionary reset, or one that ends before consuming its declared packed size, is
+  now rejected.
+- Match finder: unaligned-safe repeat-probe reads, an atomically read shared list index, and a reported
+  failure (instead of a NULL builder dereference) when the per-thread builders cannot be allocated.
+- Threading: `FL2POOL_waitAll()` reads the pool's state under the lock; and streaming compression with a
+  timeout reads a block's results only once a lock-synchronised idle check has seen it done, verified
+  race-free with ThreadSanitizer.
+- Robustness: empty and small raw-LZMA2 inputs no longer write a stray property byte or step a pointer
+  past the input.
+- An ARM64 assembler LZMA decoder (used on Linux and macOS), and a macOS (Apple Silicon) `.dylib` build.
 
 ## v1.0.1
 - The root makefile for GNU make now builds and installs a shared library and headers.
