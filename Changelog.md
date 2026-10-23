@@ -4,6 +4,13 @@ Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, the upst
 history this fork continues and which is now maintained in the repository's `fast-lzma2/` directory
 (starting at fast-lzma2 1.1.0). Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.4
+
+- A compression level above the maximum (`UF2_maxCLevel()`, 11) now clamps to the maximum instead of
+  silently falling back to the default level. The one-shot and streaming entry points passed the
+  out-of-range level to `UF2_CCtx_setParameter` without checking its error, so e.g. level 12 left the
+  context at the default. In-range levels (1-11) are unchanged. The same fix is in fast-lzma2 1.1.2.
+
 ## v1.6.3
 
 Build and platform release: uf-lzma2 now builds on macOS (Apple Silicon). The compressed bytes do not
@@ -156,16 +163,23 @@ commit on it other than the two security fixes already in master was carried ove
   allocator functions.
 - Added a test for the async behaviour of the dual buffer cstream, and DEBUGLOG on deallocation.
 
-## fast-lzma2 1.1.1
+## fast-lzma2 1.1.2
 
 The releases above are uf-lzma2's; this one and those below are fast-lzma2's, the upstream library this
 fork started from, now kept current in the [`fast-lzma2/`](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2)
-directory of this repository. 1.1.0/1.1.1 backport uf-lzma2's correctness and robustness fixes and add
-two compatible build features; the compressed output is unchanged from 1.0.1.
+directory of this repository. 1.1.x backports uf-lzma2's correctness and robustness fixes and adds two
+compatible build features; the compressed output for in-range levels is unchanged from 1.0.1.
+
+- **1.1.2**: a compression level above the maximum (`FL2_maxCLevel()`, 10) now clamps to the maximum
+  instead of silently falling back to the default level 6 (the one-shot and streaming entry points did
+  not check the error from passing an out-of-range level to `FL2_CCtx_setParameter`). Found via
+  zpaq-std's `-ma:flzma2:11`.
 
 > 1.1.0 shipped without the decoder fixes in its `lzma2_dec.c` (the change was lost before the commit;
-> zpaq-std found a heap read overflow on damaged blocks with AddressSanitizer). **1.1.1** restores them,
-> verified against the reporter's corpus under ASan. Use 1.1.1.
+> zpaq-std found a heap read overflow on damaged blocks with AddressSanitizer). **1.1.1** restored them,
+> verified against the reporter's corpus under ASan. Use 1.1.1 or later.
+
+The 1.1.0 decoder and build fixes below:
 
 - Decoding corrupt data: the LZMA decoder no longer reads past the end of a chunk; a chunk with no
   properties after a dictionary reset, or one that ends before consuming its declared packed size, is
