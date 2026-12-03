@@ -9,6 +9,8 @@ UF2_compress(dst, cap, src, srcSize, 10);       /* level 1-11 */
 UF2_decompress(out, outLen, dst, cSize);
 ```
 
+`make cli` builds `uflzma2`, the test and bug-report tool; see [Using uf-lzma2](Using-uf-lzma2).
+
 - **Ratio and speed.** Silesia at level 10 (lzbench, 1 thread): **22.97%**, the smallest in its
   table, at the decode speed of xz. 20% to 100% faster compression than 7-Zip's LZMA2 at the higher
   levels.

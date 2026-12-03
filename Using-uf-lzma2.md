@@ -1,7 +1,23 @@
 # Using uf-lzma2
 
-The library is the product; there is no production command-line tool yet. A small `uflzma2` CLI for
-tests and bug reports is planned, not shipped.
+The library is the product. A small **test and bug-report** command line, `uflzma2`, ships with it
+(`make cli`); it is not a production front end, and POSIX only for now.
+
+## The test command line
+
+    make cli
+    ./uflzma2 a file            # -> file.uf2
+    ./uflzma2 a --xz file       # -> file.xz
+    ./uflzma2 x file.uf2        # -> file
+    ./uflzma2 t file.uf2        # decode and verify, write nothing
+    ./uflzma2 list file.uf2     # format, check and size
+    ./uflzma2 info file         # header, or "not ours" for a foreign file
+    ./uflzma2 bench file        # three runs each way
+    ./uflzma2 selftest          # levels 1, 6, 10, 11; native and .xz
+
+It refuses output = input (also through a symlink or hard link), writes atomically, and verifies
+every compressed output before giving it a name. Exit status: 0 good, 1 a file failed, 2 usage, 3 a
+bug in the tool. Full reference: [doc/CLI.md](https://github.com/YadeWira/ultra-fast-lzma2/blob/master/doc/CLI.md).
 
 ## One-shot
 
