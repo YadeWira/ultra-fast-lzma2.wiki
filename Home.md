@@ -1,55 +1,58 @@
 # Ultra Fast LZMA2
 
-**uf-lzma2** is a fork of Conor McCarthy's [fast-lzma2](https://github.com/conor42/fast-lzma2): an LZMA2
-compression library built on a parallel radix match finder, with the LZMA2 codec by Igor Pavlov
-underneath. The library is renamed `uf-lzma2` inside (`UF2_*` symbols, `uf-lzma2.h`, `libuf-lzma2`);
-the repository keeps the name *ultra-fast-lzma2*.
+**A lossless high-ratio compression library**: a maintained line of
+[fast-lzma2](https://github.com/conor42/fast-lzma2), with standard .xz output, level 11, an ARM64
+assembler decoder and the fixes from a sanitizer and fuzzing campaign.
 
-## The one rule
+```c
+UF2_compress(dst, cap, src, srcSize, 10);       /* level 1-11 */
+UF2_decompress(out, outLen, dst, cSize);
+```
 
-**Output stays standard LZMA2.** Everything this fork adds is on the encoder side, in the framing, or
-in how the library is built; nothing changes the bitstream a decoder has to understand. In practice:
+- **Ratio and speed.** Silesia at level 10 (lzbench, 1 thread): **22.97%**, the smallest in its
+  table, at the decode speed of xz. 20% to 100% faster compression than 7-Zip's LZMA2 at the higher
+  levels.
+- **Integrity.** .xz output carries CRC32/CRC64 and is checked while decoding; native output carries
+  an optional xxhash. Corrupt input is rejected, never accepted with partial data.
+- **Compatibility.** Every stream any version wrote still decodes. The bytes at levels 1-10 are
+  fast-lzma2's; .xz and level 11 are additions.
+- **Platforms.** Linux x86_64/x86/ARM64, Windows x64/x86, macOS ARM64, all tested by CI.
 
-- Raw LZMA2 (`UF2_p_omitProperties`) is decoded byte for byte by the LZMA SDK's `Lzma2Dec`.
-- `.xz` output (`UF2_p_format = UF2_format_xz`) opens in xz and 7-Zip.
-- 7-Zip-zstd can keep integrating it the way it integrates fast-lzma2 today.
+Current release: **[v1.6.5](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.6.5)**.
 
-## Where it stands
+## The c-ex family
 
-Measured by the lz6 bakeoff with lzbench, one thread, on Silesia per file
-(see [Benchmarks](Benchmarks)):
+ultra-fast-lzma2 is one of the maintained compressor lines that share this wiki layout and
+command-line conventions:
 
-| codec | ratio | compress | decompress |
-|---|---:|---:|---:|
-| **uf-lzma2 L10** | **22.97%** | 3.3 MB/s | 110.5 MB/s |
-| xz L9 | 23.02% | 2.5 MB/s | 110.3 MB/s |
-| brotli L11 | 23.75% | 0.5 MB/s | 358.6 MB/s |
-| zstd L19 | 24.96% | 2.7 MB/s | 789.5 MB/s |
-
-The smallest output in that table, at the decode speed of xz. Decompression is the axis LZMA2 cannot
-win: its range coder decodes one adaptive bit at a time, and [Findings](Findings) records what was
-measured when looking for a way around that.
-
-## What the fork added
-
-- **ARM64 assembler LZMA decoder**, ported from the LZMA SDK 26.03.
-- **The assembler decoder in lzbench**: lzbench builds fast-lzma2 from its C files only, so every
-  published fast-lzma2 decode figure is the C decoder. With the assembler one, same bytes: +36% to +48%.
-- **v1.1.0**: fast-lzma2's dev branch, unreleased since 2019, landed with byte-identical output.
-- **Standard .xz output and input** ([Output formats](Output-formats)), multi-block since 1.3.0 and
-  decoded on several threads: Silesia at level 10 with 16 MiB blocks, 859 MB/s on 16 threads against
-  102 on one, for 23.36% instead of 22.97%.
-- **Streaming .xz** since 1.4.0, both ways, and a fix for a crash inherited from fast-lzma2 in
-  streaming decompression of a bad property byte.
-- **Level 11**: level 10 plus a per-input search over lc/lp/pb, keeping the smallest output. AIT
-  53.80% → 52.64%, Silesia 22.97% → 22.88%, decompression within a few percent, compression about 3x
-  slower. See [Findings](Findings#ratio).
-- **`bench/curve`**, a reproducible speed/ratio harness ([Building](Building)).
-- Fixes: a division by zero in the fuzzer, a public header guard shared with fast-lzma2.
+| Project | Upstream | Kind |
+| --- | --- | --- |
+| [bcm-ex](https://github.com/YadeWira/bcm-ex) | BCM (Ilya Muravyov) | BWT + context mixing |
+| heatshrink-ex | heatshrink | LZSS for embedded systems |
+| lizard-ex | Lizard | LZ77 + Huffman |
+| lz5-ex | LZ5 | LZ77 |
+| lzham-ex | LZHAM | LZ77 + adaptive Huffman |
+| lzfse-ex | LZFSE | LZ77 + finite state entropy |
+| [FreeArc-ex](https://github.com/YadeWira/FreeArc-ex) | FreeArc 0.67.1 | archiver |
+| **ultra-fast-lzma2** | fast-lzma2 | LZMA2 library |
 
 ## Pages
 
-- [Benchmarks](Benchmarks) - the numbers, and how to read them
-- [Output formats](Output-formats) - native, raw LZMA2, .xz
-- [Building](Building) - makefiles, cross-compiling, lzbench, the measuring harness
-- [Findings](Findings) - what was measured, including the ideas it ruled out
+| Page | What it covers |
+| --- | --- |
+| [Installing](Installing) | building from source and installing |
+| [Using uf-lzma2](Using-uf-lzma2) | one-shot, .xz and streaming examples |
+| [Compression levels](Compression-levels) | levels 1-11, dictionary sizes, parsers |
+| [Compatibility and format](Compatibility-and-format) | native, raw LZMA2 and .xz; what reads what |
+| [Benchmarks](Benchmarks) | the lz6 table and the speed/ratio curve |
+| [Safety and robustness](Safety-and-robustness) | damaged input, fuzzing, what it does not do |
+| [Library API](Library-API) | the functions and parameters |
+| [Platforms](Platforms) | what is built and tested where |
+| [Building](Building) | every platform and cross-compiling |
+| [Testing](Testing) | `make check`, fuzzing, CI |
+| [Source layout](Source-layout) | what each file does |
+| [Releases](Releases) | every version in one line |
+| [FAQ](FAQ) | short answers |
+| [History](Changelog) | the detailed release notes |
+| [Findings](Findings) | the speed/ratio measurements behind level 11 |
+| [Output formats](Output-formats) | the .xz blocks and checks in detail |

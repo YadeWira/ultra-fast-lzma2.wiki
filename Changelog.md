@@ -4,6 +4,24 @@ Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, the upst
 history this fork continues and which is now maintained in the repository's `fast-lzma2/` directory
 (starting at fast-lzma2 1.1.0). Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.6.5
+
+- Fixed a crash in `UF2_cancelDStream()`. A single-threaded stream has no multithreaded decoder
+  state, and setting a timeout created the decompression thread anyway, so cancelling such a stream
+  dereferenced a NULL pointer.
+- The .xz hardware-CRC detection state is read and written atomically; the plain `volatile int` was
+  a data race that ThreadSanitizer reported.
+- The file-list utility no longer leaks the path of a skipped symbolic link, and a failed
+  reallocation no longer loses the buffer it was growing.
+- The shared library is built with hidden visibility and exports only the `UF2_*` API; its 126
+  internal symbols are no longer visible. No public symbol was removed.
+- The x86-64 assembler LZMA decoder is the 2024 body from LZMA SDK 26.06, adapted to this library: a
+  full output during a match copy stops with success instead of corruption, and an invalid match
+  distance saves the decoder state before reporting the error.
+
+The compressed bytes are unchanged at every level from 1 to 11, in both the native and the .xz
+formats.
+
 ## v1.6.4
 
 - A compression level above the maximum (`UF2_maxCLevel()`, 11) now clamps to the maximum instead of
