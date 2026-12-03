@@ -1,7 +1,7 @@
 # Using uf-lzma2
 
 The library is the product. A small **test and bug-report** command line, `uflzma2`, ships with it
-(`make cli`); it is not a production front end, and POSIX only for now.
+(`make cli`) on Linux and Windows; it is not a production front end.
 
 ## The test command line
 
