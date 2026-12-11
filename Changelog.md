@@ -4,6 +4,44 @@ Releases of uf-lzma2 (v1.1.0 and later) and, below them, of fast-lzma2, the upst
 history this fork continues and which is now maintained in the repository's `fast-lzma2/` directory
 (starting at fast-lzma2 1.1.0). Each release is also on the [releases page](https://github.com/YadeWira/ultra-fast-lzma2/releases).
 
+## v1.7.0
+
+- New: `uflzma2`, a command line tool that exercises the library end to end and follows the c-ex
+  CLI contract: `a`, `x`, `t`, `list`, `info`, `bench`, `selftest`, `--version` and `--help`. It
+  verifies every compressed output before writing it, supports `--json`, `--stdout`, color and
+  progress, and builds and runs on Windows.
+- New: `UF2_setDStreamMemoryLimit()`, an optional limit on the dictionary the streaming decoder
+  may reserve. The decoder allocates the dictionary stated in the stream header before decoding
+  any data, so a few bytes of untrusted input can make it reserve gigabytes. With a limit, such a
+  stream fails with the new `UF2_error_memLimit` code before anything is allocated. Off by
+  default.
+- Fixed a 32-bit overflow in the `.xz` Index size check: a crafted 40-byte file crashed
+  `UF2_findDecompressedSize()` on 32-bit builds.
+- Fixed a hang: `UF2_cancelDStream()` called from another thread while the caller waits in
+  `UF2_decompressStream()` blocked forever. The thread pool now wakes every waiter, and the cancel
+  flags are atomic.
+- Fixed a deadlock: a multi-threaded stream with a timeout called `UF2_cancelDStream()` from
+  inside its own worker when three calls in a row made no progress, and never returned.
+- A NULL buffer with a non-zero size is now rejected with an error code by every entry point that
+  takes buffers, instead of crashing. A NULL buffer with a zero size is still valid.
+- A native property byte with bit 6 set is rejected. An `.xz` file that lost its first four bytes
+  was read as an empty native stream and reported as a success.
+- A failed `UF2_compressCCtx()` no longer leaves the context with its parameters locked: the next
+  compression honours the level asked for.
+- Creating a compression context no longer leaks the first pool and its worker thread when the
+  dual-buffer pool cannot be created.
+- The header now says that the integrity check of a native stream is optional: a stream whose
+  property byte has bit 7 clear is decoded without one.
+- macOS Intel (x86_64) is not supported: `make` stops with an error.
+- Build: a `CFLAGS=` on the command line no longer drops the assembler decoder or the hidden
+  visibility (the release matrix passes CFLAGS that way, and its Linux x86_64 and ARM64 libraries
+  were built with the C decoder and exported every symbol); a mingw compiler is treated as a
+  Windows build.
+- The vendored `fast-lzma2/` is 1.2.1.
+
+The compressed bytes are unchanged at every level from 1 to 11, in both the native and the .xz
+formats.
+
 ## v1.6.5
 
 - Fixed a crash in `UF2_cancelDStream()`. A single-threaded stream has no multithreaded decoder
@@ -180,6 +218,57 @@ commit on it other than the two security fixes already in master was carried ove
 - Renamed DICT_destruct to DICT_free, RMF_calBufSize, the CCtx 'factory' to 'pool', and the custom
   allocator functions.
 - Added a test for the async behaviour of the dual buffer cstream, and DEBUGLOG on deallocation.
+
+## fast-lzma2 1.2.1
+
+- `FL2_decompressStream()` now checks the result of its initialisation. It used to carry on after
+  a rejected property byte or a failed dictionary allocation, with an uninitialised decoder: a two
+  byte stream with the hash flag and an invalid dictionary size (`FF 00`, `FD 00`) dereferenced a
+  NULL hash state and crashed, and a stream whose dictionary could not be allocated was reported
+  as a success with no output. Both now return an error, and the property byte is validated before
+  the hash flag is set.
+- `FL2_decompressStream()` with a timeout no longer calls `FL2_cancelDStream()` from inside its
+  own worker when three calls in a row make no progress: the cancel waits for the decompression
+  thread to fall idle, which never happened from within it, so the call never returned and freeing
+  the stream hung. The fourth call returns the buffer error.
+- `FL2_cancelDStream()` from another thread, while the caller waits in `FL2_decompressStream()`,
+  no longer blocks forever: the thread pool woke only one waiter, and the caller's timeout wait
+  took the wakeup. The pool now wakes every waiter, and the cancel flags are atomic.
+- A NULL buffer with a non-zero size is rejected with an error code by every entry point that
+  takes buffers, instead of being dereferenced. A NULL buffer with a zero size is still valid.
+- A native property byte with bit 6 set is rejected. No encoder writes it, and a truncated `.xz`
+  file that lost its first four bytes was read as an empty native stream.
+- A failed one-shot compression ends its frame, so the context is not left with its parameters
+  locked and the next compression honours the level asked for.
+- The decoder no longer does pointer arithmetic on a NULL dictionary when nothing was decoded
+  (undefined behaviour, reported by UBSan).
+- macOS Intel (x86_64) is not supported: `make` stops with an error.
+- Build fixes: a `CFLAGS=` on the command line no longer drops the assembler decoder or the export
+  flags, a mingw compiler is treated as a Windows build, and the test programs run through
+  `$(RUN)` so that a cross build can be tested.
+- New test `test/stream_init_test`, run by `make test`.
+
+The compressed bytes are unchanged at every level from 1 to 10.
+
+## fast-lzma2 1.2.0
+
+- Fixed a crash in `FL2_cancelDStream()`: a single-threaded stream has no multithreaded decoder
+  state, and setting a timeout created the decompression thread anyway, so cancelling such a
+  stream dereferenced a NULL pointer.
+- `FL2_createCCtx()` no longer leaks the context when the dual-buffered stream cannot allocate its
+  thread pool.
+- The file-list utility no longer leaks the path of a skipped symbolic link, and a failed
+  reallocation no longer loses the buffer it was growing.
+- The shared library is built with hidden visibility and exports only the `FL2_*` API. The 111
+  internal symbols it used to export (`XXH32`, `UTIL_*`, `RMF_*`, `DICT_*`, ...) are no longer
+  visible. No public symbol was removed.
+- The x86-64 assembler LZMA decoder is the 2024 body from LZMA SDK 26.06, adapted to this library:
+  a full output during a match copy stops with success instead of corruption, and an invalid match
+  distance saves the decoder state before reporting the error.
+- The build fails if a field of `LZMA2_DCtx` moves, since the assembler decoder addresses those
+  fields by fixed offsets.
+
+The compressed bytes are unchanged at every level from 1 to 10.
 
 ## fast-lzma2 1.1.2
 

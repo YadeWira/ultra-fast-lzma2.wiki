@@ -33,7 +33,7 @@ interval, format (`native` or `xz`), .xz check and block size, xxhash, property 
 `UF2_compressStream()`, `UF2_getDictionaryBuffer()`, `UF2_updateDictionary()`,
 `UF2_getNextCompressedBuffer()`, `UF2_flushStream()`, `UF2_endStream()`, `UF2_cancelCStream()`.
 Decompression: `UF2_createDStream()`, `UF2_initDStream()`, `UF2_decompressStream()`,
-`UF2_freeDStream()`. Streaming .xz is selected with `UF2_p_format` before `UF2_initCStream()`.
+`UF2_setDStreamMemoryLimit()`, `UF2_freeDStream()`. Streaming .xz is selected with `UF2_p_format` before `UF2_initCStream()`.
 
 ## Errors and memory
 

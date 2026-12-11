@@ -13,12 +13,12 @@ Six targets, built and tested by CI on every push:
 
 Release builds: `build-linux-so-matrix.yml` (manual, `workflow_dispatch`) publishes the Linux
 shared library for x86_64, x86 and ARM64; Windows and macOS build from source or the Visual Studio
-solution.
+solution. Release candidates are also tested on Windows 10 x64, Windows 7 x86 and ARM64 machines.
 
 ## Notes
 
 - **macOS Intel is not supported.** The x86_64 assembler decoder uses MASM-style syntax the Mach-O
-  assembler rejects; only Apple Silicon is built and tested.
+  assembler rejects; only Apple Silicon is built and tested, and `make` stops with an error on Intel.
 - **Windows** uses the Visual Studio solution in `build/VS`, or mingw-w64. The DLL exports only the
   `UF2_*` API; the internal symbols are hidden.
 - **Linux** builds against the distribution's glibc; the shared library is `libuf-lzma2.so.1`

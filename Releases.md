@@ -6,6 +6,7 @@ earlier versions wrote. The detailed notes for each version, and the fast-lzma2 
 
 | Version | Date | What changed | Format |
 | --- | --- | --- | --- |
+| [v1.7.0](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.7.0) | 2026-12-11 | New `uflzma2` command line and `UF2_setDStreamMemoryLimit()`; 32-bit .xz Index crash, cross-thread cancel hang, self-cancel deadlock, NULL buffers, property byte bit 6; macOS Intel dropped | unchanged |
 | [v1.6.5](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.6.5) | 2026-11-08 | `UF2_cancelDStream()` crash with one thread and a timeout; `XZ_hwState` race; `util.c` leaks; hidden visibility (only `UF2_*` exported); x86-64 assembler decoder updated to the 2024 LZMA SDK body | unchanged |
 | [v1.6.4](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.6.4) | 2026-10-23 | An out-of-range level (above `UF2_maxCLevel()`) clamps to the maximum instead of silently using the default | unchanged |
 | [v1.6.3](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.6.3) | 2026-10-17 | Builds on macOS (Apple Silicon): `.dylib`, `-install_name`, CI on an ARM64 runner | unchanged |

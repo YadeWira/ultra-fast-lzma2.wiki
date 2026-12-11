@@ -17,6 +17,7 @@
 | `util.c`, `mem.h`, `platform.h`, `compiler.h`, `atomic.h` | Portability, memory and atomic helpers |
 | `xxhash.c`, `xxhash.h` | The optional native-stream hash |
 | `test/`, `fuzzer/`, `bench/` | Tests, fuzzer, curve and lzbench tools |
+| `tools/`, `doc/` | The `uflzma2` command line and its reference |
 | `build/VS/` | Visual Studio solution |
 | `fast-lzma2/` | The upstream library kept current and released separately |
 

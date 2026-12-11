@@ -20,7 +20,7 @@ UF2_decompress(out, outLen, dst, cSize);
   fast-lzma2's; .xz and level 11 are additions.
 - **Platforms.** Linux x86_64/x86/ARM64, Windows x64/x86, macOS ARM64, all tested by CI.
 
-Current release: **[v1.6.5](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.6.5)**.
+Current release: **[v1.7.0](https://github.com/YadeWira/ultra-fast-lzma2/releases/tag/v1.7.0)**.
 
 ## The c-ex family
 
